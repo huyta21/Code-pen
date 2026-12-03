@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiveBench — Bàn thử code HTML, CSS, JS trực tiếp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+
+  <!-- CodeMirror 5 for rich VS Code-like editing (gracefully falls back if offline) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Dedicated standalone Live Server tab mode (activated via ?preview=live) -->
+  <div id="standaloneStage" class="standalone-stage" hidden>
+    <iframe id="standaloneFrame" title="Khung xem trực tiếp độc lập" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-same-origin"></iframe>
+    <div id="standaloneBadge" class="standalone-badge" title="Đang đồng bộ trực tiếp với trình sửa code">
+      <span class="pulse-dot"></span>
+      <span>Live Server đang kết nối</span>
+    </div>
+  </div>
+
+  <!-- Main Workbench Application -->
+  <div id="workbenchApp" class="workbench">
+    <!-- Top Instrument Bar -->
+    <header class="topbar">
+      <div class="topbar-group topbar-brand-group">
+        <div class="brand" title="LiveBench — Bàn thử nghiệm giao diện và tính năng web">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+              <line x1="13" y1="4" x2="11" y2="20"></line>
+            </svg>
+          </span>
+          <span class="brand-name">LiveBench</span>
+        </div>
+
+        <div class="divider-v" aria-hidden="true"></div>
+
+        <!-- Workflow Mode Switch: 3 separate files vs 1 combined HTML file -->
+        <div class="segmented-control" role="group" aria-label="Chế độ nhập code">
+          <button type="button" class="seg-btn is-active" data-source-mode="split" id="btnModeSplit" title="Viết tách riêng HTML, CSS và JS">
+            Tách 3 file
+          </button>
+          <button type="button" class="seg-btn" data-source-mode="single" id="btnModeSingle" title="Dán nguyên 1 file HTML hoàn chỉnh có cả style và script">
+            Gộp 1 file HTML
+          </button>
+        </div>
+
+        <!-- Saved Snippets & Starter Templates -->
+        <div class="dropdown-wrap">
+          <button type="button" class="tool-btn" id="btnTemplates" aria-expanded="false" aria-controls="menuTemplates">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <span id="currentProjectLabel">Mẫu thử &amp; Bản lưu</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <div class="popover-menu" id="menuTemplates" hidden>
+            <div class="popover-section">
+              <div class="popover-heading-row">
+                <span class="popover-title">Bản nháp đã lưu trên máy</span>
+                <button type="button" class="text-action-btn" id="btnSaveSnapshot">+ Lưu bản hiện tại</button>
+              </div>
+              <div id="savedSnapshotsList" class="snapshot-list"></div>
+            </div>
+            <div class="popover-divider"></div>
+            <div class="popover-section">
+              <span class="popover-title">Khởi tạo nhanh từ mẫu</span>
+              <button type="button" class="menu-item" data-template="interactive">
+                <span class="menu-item-name">Thẻ tương tác &amp; Biến CSS</span>
+                <span class="menu-item-desc">Mẫu thử sự kiện DOM, đổi màu động và log</span>
+              </button>
+              <button type="button" class="menu-item" data-template="grid">
+                <span class="menu-item-name">Bố cục Bento CSS Grid</span>
+                <span class="menu-item-desc">Kiểm tra responsive container &amp; tự động co giãn</span>
+              </button>
+              <button type="button" class="menu-item" data-template="fetch">
+                <span class="menu-item-name">Thử nghiệm Async / Fetch dữ liệu</span>
+                <span class="menu-item-desc">Gọi dữ liệu mẫu, lọc danh sách và bắt lỗi</span>
+              </button>
+              <button type="button" class="menu-item" data-template="canvas">
+                <span class="menu-item-name">Hạt chuyển động HTML5 Canvas</span>
+                <span class="menu-item-desc">Kiểm tra vòng lặp requestAnimationFrame &amp; chuột</span>
+              </button>
+              <button type="button" class="menu-item" data-template="blank">
+                <span class="menu-item-name">Trang trắng tinh</span>
+                <span class="menu-item-desc">Xoá sạch để dán code mới của bạn vào ngay</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick External CDN Injector -->
+        <div class="dropdown-wrap">
+          <button type="button" class="tool-btn" id="btnLibraries" aria-expanded="false" aria-controls="menuLibraries" title="Nhúng nhanh Tailwind, Bootstrap, Lucide, GSAP...">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span>Thư viện CDN</span>
+            <span class="count-pill" id="cdnCountBadge" hidden>0</span>
+          </button>
+
+          <div class="popover-menu popover-libraries" id="menuLibraries" hidden>
+            <div class="popover-section">
+              <span class="popover-title">Bật nhanh thư viện trong khung xem</span>
+              <label class="check-row">
+                <input type="checkbox" value="tailwind" data-cdn-toggle />
+                <span class="check-info">
+                  <span class="check-name">Tailwind CSS (Play CDN)</span>
+                  <span class="check-sub">Dùng ngay các class tiện ích Tailwind</span>
+                </span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" value="bootstrap" data-cdn-toggle />
+                <span class="check-info">
+                  <span class="check-name">Bootstrap 5.3 CSS + JS</span>
+                  <span class="check-sub">Grid, nút bấm và thành phần giao diện</span>
+                </span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" value="lucide" data-cdn-toggle />
+                <span class="check-info">
+                  <span class="check-name">Lucide Icons</span>
+                  <span class="check-sub">Bộ icon SVG gọn nhẹ (gọi lucide.createIcons())</span>
+                </span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" value="gsap" data-cdn-toggle />
+                <span class="check-info">
+                  <span class="check-name">GSAP 3.12</span>
+                  <span class="check-sub">Thư viện chuyển động chuyên nghiệp</span>
+                </span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" value="alpine" data-cdn-toggle />
+                <span class="check-info">
+                  <span class="check-name">Alpine.js 3</span>
+                  <span class="check-sub">Tương tác reactive trực tiếp trong HTML</span>
+                </span>
+              </label>
+            </div>
+            <div class="popover-divider"></div>
+            <div class="popover-section">
+              <label class="field-label" for="customHeadInput">Thẻ &lt;head&gt; bổ sung (link font, script ngoài...)</label>
+              <textarea id="customHeadInput" class="mini-code-input" rows="2" placeholder="<link rel=&quot;stylesheet&quot; href=&quot;...&quot;>"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Instrument Controls: Live Sync, Run, Layout, Export -->
+      <div class="topbar-group topbar-actions-group">
+        <!-- Live Server Auto-Sync Switch -->
+        <label class="live-toggle" title="Tự động cập nhật khung xem ngay khi bạn gõ code (như Live Server)">
+          <input type="checkbox" id="toggleAutoRun" checked />
+          <span class="live-indicator">
+            <span class="live-dot" id="livePulseDot"></span>
+            <span id="liveStatusText">Live tự động</span>
+          </span>
+        </label>
+
+        <button type="button" class="primary-btn" id="btnRunNow" title="Chạy lại toàn bộ trang ngay lập tức (Ctrl + Enter)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span>Chạy ngay</span>
+        </button>
+
+        <div class="divider-v" aria-hidden="true"></div>
+
+        <!-- Layout Orientation Toggle -->
+        <button type="button" class="icon-btn" id="btnToggleDirection" title="Đổi bố cục chia đôi: Trái/Phải hoặc Trên/Dưới" aria-label="Đổi hướng chia khung">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <line x1="12" y1="3" x2="12" y2="21" id="layoutSplitLine"></line>
+          </svg>
+        </button>
+
+        <!-- Open Real Separate Browser Tab (Live Server style) -->
+        <button type="button" class="tool-btn" id="btnOpenLiveTab" title="Mở kết quả sang một tab trình duyệt riêng và tự cập nhật khi sửa code">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+          <span class="hide-compact">Mở tab riêng</span>
+        </button>
+
+        <!-- Export single HTML file -->
+        <button type="button" class="tool-btn" id="btnDownloadHtml" title="Tải về máy thành 1 file index.html hoàn chỉnh">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="hide-compact">Tải .html</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile View Switcher (visible on narrow screens) -->
+    <div class="mobile-pane-bar" role="tablist" aria-label="Chuyển vùng làm việc trên màn hình nhỏ">
+      <button type="button" class="mobile-pane-btn is-active" data-mobile-pane="editor">Trình viết code</button>
+      <button type="button" class="mobile-pane-btn" data-mobile-pane="preview">Xem kết quả trực tiếp</button>
+    </div>
+
+    <!-- Main Split Workspace -->
+    <main class="workspace" id="workspace" data-direction="horizontal" data-mobile-active="editor">
+      <!-- LEFT: Dark Slate Code Chamber -->
+      <section class="code-chamber" id="codeChamber" aria-label="Khu vực soạn thảo mã nguồn">
+        <!-- File Tab Rail -->
+        <div class="chamber-bar">
+          <!-- Tabs for 3-file mode -->
+          <div class="file-tabs" id="splitFileTabs" role="tablist" aria-label="Các file mã nguồn">
+            <button type="button" class="file-tab is-active" role="tab" aria-selected="true" data-tab="html">
+              <span class="lang-dot lang-html" aria-hidden="true"></span>
+              <span>index.html</span>
+            </button>
+            <button type="button" class="file-tab" role="tab" aria-selected="false" data-tab="css">
+              <span class="lang-dot lang-css" aria-hidden="true"></span>
+              <span>style.css</span>
+            </button>
+            <button type="button" class="file-tab" role="tab" aria-selected="false" data-tab="js">
+              <span class="lang-dot lang-js" aria-hidden="true"></span>
+              <span>script.js</span>
+            </button>
+          </div>
+
+          <!-- Tab for 1-file full HTML mode -->
+          <div class="file-tabs" id="singleFileTabs" hidden>
+            <button type="button" class="file-tab is-active" aria-selected="true">
+              <span class="lang-dot lang-html" aria-hidden="true"></span>
+              <span>full-page.html</span>
+              <span class="tab-note">Đầy đủ HTML + CSS + JS</span>
+            </button>
+          </div>
+
+          <!-- Editor Sub-tools -->
+          <div class="chamber-tools">
+            <button type="button" class="ghost-btn" id="btnStackEditors" title="Hiện đồng thời cả 3 ô HTML, CSS, JS hoặc xem từng tab">
+              Xem 3 ô cùng lúc
+            </button>
+            <button type="button" class="ghost-btn" id="btnFormatIndent" title="Căn chỉnh thụt lề tự động cho tab đang mở">
+              Căn lề
+            </button>
+            <button type="button" class="ghost-btn" id="btnCopyCode" title="Sao chép mã hoàn chỉnh vào bộ nhớ tạm">
+              Sao chép
+            </button>
+            <button type="button" class="ghost-btn ghost-danger" id="btnClearCode" title="Xoá trắng các ô code hiện tại">
+              Xoá trống
+            </button>
+          </div>
+        </div>
+
+        <!-- Smart Extract Banner (shown when pasting full HTML with <style>/<script> into split HTML tab) -->
+        <div class="smart-banner" id="smartExtractBanner" hidden>
+          <div class="smart-banner-text">
+            Phát hiện thẻ <code>&lt;style&gt;</code> hoặc <code>&lt;script&gt;</code> trong ô HTML. Bạn muốn tách sang tab CSS &amp; JS cho dễ chỉnh sửa?
+          </div>
+          <div class="smart-banner-actions">
+            <button type="button" class="banner-btn banner-btn-primary" id="btnAcceptExtract">Tách sang 3 tab</button>
+            <button type="button" class="banner-btn" id="btnSwitchSingleFromBanner">Chuyển chế độ 1 file</button>
+            <button type="button" class="banner-btn" id="btnDismissExtract" aria-label="Đóng gợi ý">Giữ nguyên</button>
+          </div>
+        </div>
+
+        <!-- Code Editors Stack -->
+        <div class="editors-deck" id="editorsDeck" data-view-mode="tabbed">
+          <!-- HTML Pane -->
+          <div class="editor-slot is-active" data-editor-slot="html">
+            <div class="slot-mini-header">
+              <span class="lang-dot lang-html"></span>
+              <span>index.html (Phần thân thẻ body hoặc HTML)</span>
+            </div>
+            <div class="editor-mount" id="mountHtml">
+              <textarea id="rawHtml" spellcheck="false" aria-label="Mã HTML"></textarea>
+            </div>
+          </div>
+
+          <!-- CSS Pane -->
+          <div class="editor-slot" data-editor-slot="css">
+            <div class="slot-mini-header">
+              <span class="lang-dot lang-css"></span>
+              <span>style.css</span>
+            </div>
+            <div class="editor-mount" id="mountCss">
+              <textarea id="rawCss" spellcheck="false" aria-label="Mã CSS"></textarea>
+            </div>
+          </div>
+
+          <!-- JS Pane -->
+          <div class="editor-slot" data-editor-slot="js">
+            <div class="slot-mini-header">
+              <span class="lang-dot lang-js"></span>
+              <span>script.js</span>
+            </div>
+            <div class="editor-mount" id="mountJs">
+              <textarea id="rawJs" spellcheck="false" aria-label="Mã JavaScript"></textarea>
+            </div>
+          </div>
+
+          <!-- Single Combined HTML Pane -->
+          <div class="editor-slot" data-editor-slot="single" hidden>
+            <div class="slot-mini-header">
+              <span class="lang-dot lang-html"></span>
+              <span>full-page.html</span>
+            </div>
+            <div class="editor-mount" id="mountSingle">
+              <textarea id="rawSingle" spellcheck="false" aria-label="Mã HTML gộp đầy đủ"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Integrated Console Drawer -->
+        <div class="console-drawer" id="consoleDrawer" data-open="true">
+          <div class="console-header" id="consoleHeaderBar">
+            <button type="button" class="console-toggle-btn" id="btnToggleConsole" aria-expanded="true">
+              <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+              <span>Bảng Console</span>
+              <span class="console-badge" id="consoleLogCount">0</span>
+              <span class="console-error-pill" id="consoleErrorBadge" hidden>0 lỗi</span>
+            </button>
+            <div class="console-actions">
+              <span class="save-hint" id="autoSaveHint">Đã lưu tự động</span>
+              <button type="button" class="ghost-btn" id="btnClearConsole" title="Xoá lịch sử log trong bảng Console">Xoá log</button>
+            </div>
+          </div>
+
+          <div class="console-body" id="consoleBody">
+            <div class="console-logs" id="consoleLogs" role="log" aria-live="polite">
+              <div class="console-empty">Chưa có log nào. Mọi lệnh <code>console.log()</code> hoặc lỗi JS sẽ hiện tại đây.</div>
+            </div>
+            <form class="console-repl" id="consoleReplForm" autocomplete="off">
+              <span class="repl-prompt" aria-hidden="true">&gt;</span>
+              <input type="text" id="consoleReplInput" class="repl-input" placeholder="Gõ lệnh JS để kiểm tra nhanh trên trang xem trước rồi nhấn Enter..." aria-label="Chạy lệnh JavaScript trực tiếp" />
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER: Tactile Machined Splitter Handle -->
+      <div class="splitter" id="mainSplitter" role="separator" aria-orientation="vertical" aria-label="Kéo để thay đổi kích thước khung code và khung xem" tabindex="0">
+        <div class="splitter-grip" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <!-- RIGHT: Studio Daylight Preview Stage -->
+      <section class="preview-stage" id="previewStage" aria-label="Khung hiển thị kết quả trực tiếp">
+        <!-- Stage Ruler & Responsive Controls -->
+        <div class="stage-bar">
+          <div class="viewport-presets" role="group" aria-label="Kích thước khung nhìn">
+            <button type="button" class="vp-btn is-active" data-vp="fluid" title="Tự co giãn lấp đầy vùng xem">
+              Tự giãn
+            </button>
+            <button type="button" class="vp-btn" data-vp="1280" title="Mô phỏng màn hình Laptop 1280px">
+              1280
+            </button>
+            <button type="button" class="vp-btn" data-vp="768" title="Mô phỏng màn hình Tablet 768px">
+              768
+            </button>
+            <button type="button" class="vp-btn" data-vp="390" title="Mô phỏng màn hình Điện thoại 390px">
+              390
+            </button>
+          </div>
+
+          <div class="stage-telemetry">
+            <span class="telemetry-readout" id="viewportSizeReadout" title="Kích thước thực tế của khung xem hiện tại">— × — px</span>
+            <span class="render-timing" id="renderTimingBadge" title="Thời gian cập nhật gần nhất">Sẵn sàng</span>
+          </div>
+
+          <div class="stage-tools">
+            <button type="button" class="stage-icon-btn" id="btnBackdropTone" title="Đổi nền lót phía sau khung trang (Sáng / Tối / Lưới caro)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"></path>
+              </svg>
+            </button>
+            <button type="button" class="stage-icon-btn" id="btnReloadIframe" title="Làm mới hoàn toàn khung hiển thị">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+            </button>
+            <button type="button" class="stage-icon-btn" id="btnMaximizePreview" title="Phóng rộng khung xem toàn màn hình làm việc">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Daylight Drafting Mat holding the Live Viewport Sheet -->
+        <div class="drafting-mat" id="draftingMat" data-mat-tone="daylight">
+          <div class="viewport-sheet is-fluid" id="viewportSheet">
+            <iframe
+              id="previewFrame"
+              title="Kết quả chạy thử HTML CSS JS"
+              sandbox="allow-scripts allow-modals allow-forms allow-popups allow-same-origin"
+            ></iframe>
+            <!-- Transparent shield enabled only while dragging splitter so mouse events never get swallowed by iframe -->
+            <div class="iframe-drag-shield" id="iframeDragShield" hidden></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Save Snapshot Modal -->
+  <div class="modal-backdrop" id="saveModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
+      <h2 class="modal-title" id="saveModalTitle">Lưu bản thử code vào trình duyệt</h2>
+      <p class="modal-desc">Đặt tên dễ nhớ để bạn mở lại đoạn HTML, CSS, JS này bất cứ lúc nào.</p>
+      <form id="saveSnapshotForm">
+        <input type="text" id="snapshotNameInput" class="modal-input" placeholder="Ví dụ: Thử menu trượt CSS mới..." required maxlength="60" />
+        <div class="modal-actions">
+          <button type="button" class="tool-btn" id="btnCancelModal">Huỷ</button>
+          <button type="submit" class="primary-btn">Lưu bản nháp</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toastNotice" role="status" aria-live="polite" hidden></div>
+
+  <!-- CodeMirror Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
